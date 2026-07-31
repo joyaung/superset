@@ -164,6 +164,9 @@ fastmcp = [
     # it, the middleware falls back to a coarser character-based
     # heuristic that under-counts JSON-heavy MCP responses.
     "tiktoken>=0.13.0,<1.0",
+    # Pulled in transitively by fastmcp/mcp; floor enforces the fix for
+    # CVE-2026-53537, CVE-2026-53538 and CVE-2026-53539.
+    "python-multipart>=0.0.30",
 ]
 firebird = ["sqlalchemy-firebird>=0.8.0, <2.2"]
 firebolt = ["firebolt-sqlalchemy>=1.0.0, <2"]
