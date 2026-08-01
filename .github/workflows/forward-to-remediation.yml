@@ -21,6 +21,9 @@ jobs:
   dispatch:
     runs-on: ubuntu-latest
     if: github.event.label.name == 'devin-remediate'
+    # The repo default is read-only, which is not enough to comment on an issue.
+    permissions:
+      issues: write
     steps:
       - name: Notify the remediation orchestrator
         env:
@@ -32,7 +35,10 @@ jobs:
             --field "client_payload[issue_number]=${{ github.event.issue.number }}" \
             --field "client_payload[target_repo]=${{ github.repository }}"
 
+      # Courtesy only. The dispatch above is the part that matters, so a failure
+      # to comment must not mark the relay red.
       - name: Acknowledge on the issue
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
