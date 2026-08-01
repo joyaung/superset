@@ -1,0 +1,41 @@
+# This file belongs in the SUPERSET FORK, not in the solution repo.
+#
+# Install it at:
+#   joyaung/superset/.github/workflows/forward-to-remediation.yml
+#
+# It turns "someone labelled an issue devin-remediate" into a repository_dispatch
+# event on the solution repo, which is what actually runs the orchestrator. The
+# fork holds the issues; the solution repo holds the automation. This is the
+# seam between them.
+#
+# Requires a repo secret DISPATCH_TOKEN on the fork: a PAT with `repo` scope that
+# can dispatch to joyaung/devin-superset-remediation.
+
+name: Forward remediation requests
+
+on:
+  issues:
+    types: [labeled]
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    if: github.event.label.name == 'devin-remediate'
+    steps:
+      - name: Notify the remediation orchestrator
+        env:
+          GH_TOKEN: ${{ secrets.DISPATCH_TOKEN }}
+        run: |
+          gh api repos/joyaung/devin-superset-remediation/dispatches \
+            --method POST \
+            --field event_type=remediate-issue \
+            --field "client_payload[issue_number]=${{ github.event.issue.number }}" \
+            --field "client_payload[target_repo]=${{ github.repository }}"
+
+      - name: Acknowledge on the issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue comment "${{ github.event.issue.number }}" \
+            -R "${{ github.repository }}" \
+            --body "Queued for autonomous remediation. A Devin session will pick this up and report back here."
