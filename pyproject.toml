@@ -160,6 +160,13 @@ excel = ["xlrd>=2.0.2, <2.1"]
 excel-export = ["boto3"]
 fastmcp = [
     "fastmcp>=3.4.3,<4.0",
+    # Security: GHSA-jpw9-pfvf-9f58 (HTTP transports serve session requests
+    # without verifying the authenticated principal), GHSA-hvrp-rf83-w775
+    # (experimental task handlers leak across clients) and GHSA-vj7q-gjh5-988w
+    # (WebSocket transport lacks Host/Origin validation). fastmcp only floors
+    # mcp at >=1.24.0, so the floor is set here. <2.0 matches fastmcp's own
+    # upper bound.
+    "mcp>=1.28.1,<2.0",
     # tiktoken backs the response-size-guard token estimator. Without
     # it, the middleware falls back to a coarser character-based
     # heuristic that under-counts JSON-heavy MCP responses.
