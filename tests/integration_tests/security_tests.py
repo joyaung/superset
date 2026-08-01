@@ -60,7 +60,7 @@ from tests.integration_tests.fixtures.birth_names_dashboard import (
     load_birth_names_data,  # noqa: F401
 )
 from tests.integration_tests.fixtures.world_bank_dashboard import (
-    load_world_bank_dashboard_with_slices,  # noqa: F401
+    load_world_bank_dashboard_with_slices_class_scope,  # noqa: F401
     load_world_bank_data,  # noqa: F401
 )
 from tests.integration_tests.fixtures.users import (
@@ -110,6 +110,7 @@ def delete_schema_perm(view_menu_name: str) -> None:
     return None
 
 
+@pytest.mark.usefixtures("load_world_bank_dashboard_with_slices_class_scope")
 class TestRolePermission(SupersetTestCase):
     """Testing export role permissions."""
 
@@ -1295,7 +1296,6 @@ class TestRolePermission(SupersetTestCase):
                 assert vm is not None
                 delete_schema_perm("[examples].[2]")
 
-    @pytest.mark.usefixtures("load_world_bank_dashboard_with_slices")
     def test_gamma_user_schema_access_to_dashboards(self):
         dash = db.session.query(Dashboard).filter_by(slug="world_health").first()
         dash.published = True
@@ -1348,7 +1348,6 @@ class TestRolePermission(SupersetTestCase):
         for pvm in current_app.config["FAB_ROLES"]["TestRole"]:
             assert pvm in public_role_resource_names
 
-    @pytest.mark.usefixtures("load_world_bank_dashboard_with_slices")
     def test_sqllab_gamma_user_schema_access_to_sqllab(self):
         example_db = (
             db.session.query(Database).filter_by(database_name="examples").one()
@@ -1630,7 +1629,6 @@ class TestRolePermission(SupersetTestCase):
         assert ("can_this_form_get", "UserInfoEditView") not in alpha_perm_tuples
         assert ("can_this_form_post", "UserInfoEditView") not in alpha_perm_tuples
 
-    @pytest.mark.usefixtures("load_world_bank_dashboard_with_slices")
     def test_admin_permissions(self):
         if backend() == "hive":
             return
