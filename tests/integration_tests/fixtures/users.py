@@ -48,9 +48,14 @@ def create_user_and_group(
     return user, group
 
 
-def cleanup(user, group):
+def cleanup(user, group, role: Role | None = None):
     security_manager.session.delete(user)
     security_manager.session.delete(group)
+    if role is not None:
+        # a role left behind is reused as-is by ``add_role``, so the next
+        # fixture asking for the same name silently inherits this one's
+        # permission set
+        security_manager.session.delete(role)
     security_manager.session.commit()
 
 
@@ -69,7 +74,7 @@ def create_user_group_with_dar(app_context: AppContext):
     )
     user, group = create_user_and_group("group1", "gamma_with_groups", [dar_role])
     yield
-    cleanup(user, group)
+    cleanup(user, group, dar_role)
 
 
 @pytest.fixture
@@ -86,7 +91,7 @@ def create_gamma_user_group_with_dar(app_context: AppContext):
         "group1", "gamma_with_groups", [dar_role, gamma_role]
     )
     yield
-    cleanup(user, group)
+    cleanup(user, group, dar_role)
 
 
 @pytest.fixture
@@ -99,7 +104,7 @@ def create_gamma_user_group_with_all_database(app_context: AppContext):
         "group1", "gamma_with_groups", [dar_role, gamma_role]
     )
     yield
-    cleanup(user, group)
+    cleanup(user, group, dar_role)
 
 
 @pytest.fixture
