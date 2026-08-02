@@ -542,19 +542,23 @@ class TestSavedQueryApi(SupersetTestCase):
         """
         self.login(ADMIN_USERNAME)
         databases = db.session.query(Database).all()
-        expected_result = {
-            "count": len(databases),
-            "result": [
+        # the endpoint's row order is not part of its contract, and an
+        # unordered query returns the rows in whatever order the engine
+        # happens to hold them in
+        expected_result = sorted(
+            (
                 {"extra": {}, "text": str(database), "value": database.id}
                 for database in databases
-            ],
-        }
+            ),
+            key=lambda row: row["value"],
+        )
 
         uri = "api/v1/saved_query/related/database"
         rv = self.client.get(uri)
         assert rv.status_code == 200
         data = json.loads(rv.data.decode("utf-8"))
-        assert data == expected_result
+        assert data["count"] == len(databases)
+        assert sorted(data["result"], key=lambda row: row["value"]) == expected_result
 
     def test_related_saved_query_not_found(self):
         """
