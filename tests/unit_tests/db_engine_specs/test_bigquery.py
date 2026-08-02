@@ -717,10 +717,20 @@ def _patch_bq_fetch_deps(
     """Helper to patch Flask g and current_app for BigQuery fetch_data tests."""
     flask_g = mocker.patch("superset.db_engine_specs.bigquery.g")
     app = mocker.patch("superset.db_engine_specs.bigquery.current_app")
-    # Make current_app truthy and .config.get() return a plain int
+    # Make current_app truthy and its config return a plain int for both
+    # bracket (``config["BQ_FETCH_MAX_MB"]``, used by fetch_data) and ``.get``.
     app.__bool__ = mock.Mock(return_value=True)
     app.config = mock.MagicMock()
     app.config.get = mock.Mock(return_value=max_mb)
+    app.config.__getitem__ = mock.Mock(return_value=max_mb)
+    # fetch_data only records memory-limit metadata on ``g`` inside an app and
+    # request context. Establish both explicitly so these tests exercise that
+    # path deterministically instead of depending on a context left active by
+    # another test.
+    mocker.patch("superset.db_engine_specs.bigquery.has_app_context", return_value=True)
+    mocker.patch(
+        "superset.db_engine_specs.bigquery.has_request_context", return_value=True
+    )
     return flask_g, app
 
 
