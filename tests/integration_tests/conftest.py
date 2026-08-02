@@ -19,6 +19,7 @@ from __future__ import annotations
 import contextlib
 import functools
 import os
+from pathlib import Path
 from textwrap import dedent
 from typing import Any, Callable, TYPE_CHECKING
 from unittest.mock import patch
@@ -42,6 +43,33 @@ if TYPE_CHECKING:
 
 CTAS_SCHEMA_NAME = "sqllab_test_db"
 ADMIN_SCHEMA_NAME = "admin_database"
+
+INTEGRATION_TESTS_DIR = Path(__file__).parent
+
+
+def _modules_before_packages(item: pytest.Item) -> tuple[tuple[int, str], ...]:
+    parts = item.path.relative_to(INTEGRATION_TESTS_DIR).parts
+    return tuple([(1, part) for part in parts[:-1]] + [(0, parts[-1])])
+
+
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """Run the modules of a directory before its sub-directories.
+
+    These tests share a single database and a large amount of the state they read
+    is left behind by other modules, so the suite only passes in the order pytest
+    collected it in before 8.0, where a directory's files came before its
+    sub-directories instead of being interleaved with them alphabetically.
+    """
+    positions = [
+        index
+        for index, item in enumerate(items)
+        if INTEGRATION_TESTS_DIR in item.path.parents
+    ]
+    reordered = sorted(
+        (items[index] for index in positions), key=_modules_before_packages
+    )
+    for index, item in zip(positions, reordered, strict=True):
+        items[index] = item
 
 
 @pytest.fixture
