@@ -63,6 +63,42 @@ def _clear_security_view_menus() -> None:
     db.session.commit()
 
 
+def _snapshot_security_view_menus() -> list[tuple[str, str, list[str]]]:
+    """
+    Record the ``security``/``Security`` PVMs as (view menu, permission, roles).
+
+    The bootstrapped metadata DB is shared by the whole test session, so what
+    ``_clear_security_view_menus`` drops has to be put back afterwards.
+    """
+    return [
+        (vm.name, pvm.permission.name, [role.name for role in pvm.role])
+        for vm in db.session.query(ViewMenu).all()
+        if vm.name in ("security", "Security")
+        for pvm in db.session.query(PermissionView).filter(
+            PermissionView.view_menu_id == vm.id
+        )
+    ]
+
+
+def _restore_security_view_menus(
+    snapshot: list[tuple[str, str, list[str]]],
+) -> None:
+    for view_menu_name, permission_name, role_names in snapshot:
+        view_menu = (
+            db.session.query(ViewMenu).filter_by(name=view_menu_name).one_or_none()
+        )
+        if view_menu is None:
+            view_menu = _make_view_menu(view_menu_name)
+        permission = _add_permission(db.session, permission_name)
+        db.session.flush()
+        pvm = _add_permission_view(db.session, permission, view_menu)
+        for role_name in role_names:
+            role = db.session.query(Role).filter_by(name=role_name).one_or_none()
+            if role is not None and pvm not in role.permissions:
+                role.permissions.append(pvm)
+    db.session.commit()
+
+
 def _make_view_menu(name: str) -> ViewMenu:
     vm = ViewMenu(name=name)
     db.session.add(vm)
@@ -114,10 +150,12 @@ def _clear_test_roles() -> None:
 @pytest.fixture
 def _clean_security():
     _clear_test_roles()
+    snapshot = _snapshot_security_view_menus()
     _clear_security_view_menus()
     yield
     _clear_test_roles()
     _clear_security_view_menus()
+    _restore_security_view_menus(snapshot)
 
 
 @pytest.mark.usefixtures("app_context", "_clean_security")
