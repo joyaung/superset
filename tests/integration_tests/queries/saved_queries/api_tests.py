@@ -554,7 +554,12 @@ class TestSavedQueryApi(SupersetTestCase):
         rv = self.client.get(uri)
         assert rv.status_code == 200
         data = json.loads(rv.data.decode("utf-8"))
-        assert data == expected_result
+        # neither side is ordered: the endpoint has no sort and an unqualified
+        # SELECT returns rows in whatever order the engine stored them
+        assert data["count"] == expected_result["count"]
+        assert sorted(data["result"], key=lambda row: row["value"]) == sorted(
+            expected_result["result"], key=lambda row: row["value"]
+        )
 
     def test_related_saved_query_not_found(self):
         """
