@@ -160,6 +160,13 @@ excel = ["xlrd>=2.0.2, <2.1"]
 excel-export = ["boto3"]
 fastmcp = [
     "fastmcp>=3.4.3,<4.0",
+    # superset.mcp_service imports the MCP SDK directly (mcp.types,
+    # mcp.server.auth), so it is declared here rather than relied on
+    # transitively through fastmcp.
+    # Security: CVE-2026-52869 (HIGH) - HTTP transports serve session requests
+    # without verifying the authenticated principal; also CVE-2026-52870 and
+    # CVE-2026-59950. Fixed in 1.28.1.
+    "mcp>=1.28.1,<2.0",
     # tiktoken backs the response-size-guard token estimator. Without
     # it, the middleware falls back to a coarser character-based
     # heuristic that under-counts JSON-heavy MCP responses.
