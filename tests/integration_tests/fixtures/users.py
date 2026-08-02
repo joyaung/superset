@@ -26,7 +26,13 @@ def create_role_with_permissions(role_name: str, permissions: list[tuple[str, st
     pvm_list = [
         security_manager.add_permission_view_menu(p[0], p[1]) for p in permissions
     ]
-    return security_manager.add_role(role_name, pvm_list)
+    role = security_manager.add_role(role_name, pvm_list)
+    # `add_role` returns a pre-existing role untouched, and the fixtures below only
+    # clean up the user and the group, so a role left behind by another module would
+    # otherwise keep whatever permissions it was first created with.
+    for pvm in pvm_list:
+        security_manager.add_permission_role(role, pvm)
+    return role
 
 
 def create_user_and_group(
